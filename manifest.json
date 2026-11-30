@@ -1,0 +1,19 @@
+{
+  "name": "PIXELPOP STUDIO",
+  "short_name": "PIXELPOP",
+  "description": "Editor foto Neo-Brutalism gratis di browser.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f0e8",
+  "theme_color": "#f4f0e8",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
