@@ -21,7 +21,7 @@
 <body>
 <header class="top">
   <div class="brand">PIXEL<span>POP</span> <small style="font-size:10px;letter-spacing:1px">STUDIO</small></div>
-  <div class="topright"><span class="pill" id="deviceLabel">DETECTING DEVICE...</span><button id="installApp" title="Install PIXELPOP">⇩ Install App</button></div>
+  <div class="topright"><span class="pill" id="deviceLabel">DETECTING DEVICE...</span><button id="installApp" title="Install PIXELPOP" hidden>⇩ Install App</button></div>
 </header>
 <section class="hero">
   <div><div class="mono">YOUR PHOTO. YOUR RULES.</div><h1>MAKE IT <em>POP.</em></h1></div>
@@ -129,9 +129,10 @@ function update(){
 }
 function openPicker(){fileInput.click()}
 $('insideUpload').onclick=$('uploadPhoto').onclick=openPicker;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;$('installApp').hidden=false});
+const appIsInstalled = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+$('installApp').hidden = appIsInstalled;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;if(!appIsInstalled)$('installApp').hidden=false});
 window.addEventListener('appinstalled',()=>{deferredInstallPrompt=null;$('installApp').hidden=true;toast('PIXELPOP berhasil dipasang!')});
-$('installApp').hidden=false;
 $('installApp').onclick=async()=>{if(!deferredInstallPrompt){toast('Gunakan menu browser: Install app / Add to Home Screen.');return}deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice;if(choice.outcome==='accepted'){$('installApp').hidden=true;toast('Instalasi dimulai!')}deferredInstallPrompt=null};
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>console.log('Service worker tidak tersedia.')))}
 fileInput.onchange=e=>{const f=e.target.files[0];if(!f)return;if(!f.type.startsWith('image/')){toast('Pilih file gambar JPG, PNG, atau WEBP.');fileInput.value='';return}const url=URL.createObjectURL(f);image.onload=()=>{photo.src=url;photo.style.display='block';$('placeholder').style.display='none';loaded=true;$('fileInfo').textContent=(f.name.length>22?f.name.slice(0,19)+'...':f.name).toUpperCase();toast('Foto berhasil dimuat! ✦')};image.src=url};
