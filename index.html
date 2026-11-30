@@ -21,7 +21,7 @@
 <body>
 <header class="top">
   <div class="brand">PIXEL<span>POP</span> <small style="font-size:10px;letter-spacing:1px">STUDIO</small></div>
-  <div class="topright"><span class="pill" id="deviceLabel">DETECTING DEVICE...</span><button id="installApp" title="Install PIXELPOP">⇩ Install App</button><button class="primary" id="topUpload">＋ Upload foto</button></div>
+  <div class="topright"><span class="pill" id="deviceLabel">DETECTING DEVICE...</span><button id="installApp" title="Install PIXELPOP">⇩ Install App</button><button class="primary" id="topUpload">↓ Download .PNG</button></div>
 </header>
 <section class="hero">
   <div><div class="mono">YOUR PHOTO. YOUR RULES.</div><h1>MAKE IT <em>POP.</em></h1></div>
@@ -128,11 +128,11 @@ function update(){
  const pos=$('textPosition').value;overlay.style.alignItems=pos==='top'?'flex-start':pos==='bottom'?'flex-end':'center';
 }
 function openPicker(){fileInput.click()}
-$('topUpload').onclick=$('insideUpload').onclick=openPicker;
+$('insideUpload').onclick=openPicker;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;$('installApp').hidden=false});
-window.addEventListener('appinstalled',()=>{deferredInstallPrompt=null;$('installApp').hidden=false;toast('PIXELPOP berhasil dipasang!')});
+window.addEventListener('appinstalled',()=>{deferredInstallPrompt=null;$('installApp').hidden=true;toast('PIXELPOP berhasil dipasang!')});
 $('installApp').hidden=false;
-$('installApp').onclick=async()=>{if(!deferredInstallPrompt){toast('Gunakan menu browser: Install app / Add to Home Screen.');return}deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice;if(choice.outcome==='accepted')toast('Instalasi dimulai!');deferredInstallPrompt=null;$('installApp').hidden=false};
+$('installApp').onclick=async()=>{if(!deferredInstallPrompt){toast('Gunakan menu browser: Install app / Add to Home Screen.');return}deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice;if(choice.outcome==='accepted'){$('installApp').hidden=true;toast('Instalasi dimulai!')}deferredInstallPrompt=null};
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>console.log('Service worker tidak tersedia.')))}
 fileInput.onchange=e=>{const f=e.target.files[0];if(!f)return;if(!f.type.startsWith('image/')){toast('Pilih file gambar JPG, PNG, atau WEBP.');fileInput.value='';return}const url=URL.createObjectURL(f);image.onload=()=>{photo.src=url;photo.style.display='block';$('placeholder').style.display='none';loaded=true;$('fileInfo').textContent=(f.name.length>22?f.name.slice(0,19)+'...':f.name).toUpperCase();toast('Foto berhasil dimuat! ✦')};image.src=url};
 ['brightness','contrast','saturation','blur','zoom','caption','textColor','textSize','textPosition','bgColor'].forEach(id=>$(id).addEventListener('input',update));
@@ -141,7 +141,7 @@ document.querySelectorAll('.ratio').forEach(btn=>btn.onclick=()=>{document.query
 $('flipH').onclick=()=>{flipX*=-1;update()};$('flipV').onclick=()=>{flipY*=-1;update()};$('rotate').onclick=()=>{rot=(rot+90)%360;update()};
 $('reset').onclick=()=>{rot=0;flipX=flipY=1;Object.entries({brightness:100,contrast:100,saturation:100,blur:0,zoom:100,caption:'',textSize:32,textColor:'#171717',bgColor:'#ffffff'}).forEach(([k,v])=>$(k).value=v);update();toast('Pengaturan direset')};
 $('zoomIn').onclick=()=>{$('zoom').value=Math.min(180,+$('zoom').value+10);update()};$('zoomOut').onclick=()=>{$('zoom').value=Math.max(70,+$('zoom').value-10);update()};$('fit').onclick=()=>{$('zoom').value=100;update()};
-$('download').onclick=()=>{
+function exportPhoto(forcePng=false){
  if(!loaded)return toast('Upload foto dulu sebelum export.');
  const w=1200, ratio=stage.clientWidth/stage.clientHeight, h=Math.round(w/ratio),canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');
  ctx.fillStyle=$('bgColor').value;ctx.fillRect(0,0,w,h);
@@ -152,8 +152,10 @@ $('download').onclick=()=>{
  ctx.drawImage(image,-dw/2,-dh/2,dw,dh);ctx.restore();ctx.filter='none';
  const txt=$('caption').value;if(txt){const size=+$('textSize').value*2.2;ctx.font=`700 ${size}px "Space Grotesk",Arial`;ctx.textAlign='center';ctx.textBaseline=$('textPosition').value==='top'?'top':$('textPosition').value==='bottom'?'bottom':'middle';ctx.lineWidth=5;ctx.strokeStyle='rgba(255,255,255,.8)';ctx.fillStyle=$('textColor').value;let y=$('textPosition').value==='top'?h*.1:$('textPosition').value==='bottom'?h*.9:h/2;ctx.strokeText(txt,w/2,y,w*.85);ctx.fillText(txt,w/2,y,w*.85)}
  if(stage.classList.contains('round')){const clipped=document.createElement('canvas');clipped.width=w;clipped.height=h;const c=clipped.getContext('2d');c.beginPath();c.ellipse(w/2,h/2,w/2,h/2,0,0,Math.PI*2);c.clip();c.drawImage(canvas,0,0);canvas=clipped}
- const jpg=$('quality').value!== '1',url=canvas.toDataURL(jpg?'image/jpeg':'image/png',jpg?+$('quality').value:undefined),a=document.createElement('a');a.href=url;a.download='pixelpop-profile.'+(jpg?'jpg':'png');a.click();toast('Export selesai. Foto siap dipakai! ✨')
-};
+ const jpg=!forcePng && $('quality').value!== '1',url=canvas.toDataURL(jpg?'image/jpeg':'image/png',jpg?+$('quality').value:undefined),a=document.createElement('a');a.href=url;a.download='pixelpop-profile.'+(jpg?'jpg':'png');a.click();toast('Export selesai. Foto siap dipakai! ✨')
+}
+$('download').onclick=()=>exportPhoto(false);
+$('topUpload').onclick=()=>exportPhoto(true);
 stage.addEventListener('dragover',e=>{e.preventDefault();stage.style.outline='4px dashed #171717'});stage.addEventListener('dragleave',()=>stage.style.outline='');stage.addEventListener('drop',e=>{e.preventDefault();stage.style.outline='';const f=e.dataTransfer.files[0];if(f){fileInput.files=e.dataTransfer.files;fileInput.dispatchEvent(new Event('change'))}});
 update();
 </script>
